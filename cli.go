@@ -208,8 +208,9 @@ func (c *CLI) showWelcome() {
 // Start 启动交互式命令行
 func (c *CLI) Start() error {
 	for {
+		// 设置提示符
 		prompt := c.getPrompt()
-		fmt.Fprintf(c.term, prompt)
+		c.reader.SetPrompt(prompt)
 		
 		// 支持多行 SQL（以分隔符结束）
 		sqlStr := c.readMultiLine()
@@ -219,7 +220,7 @@ func (c *CLI) Start() error {
 
 		sqlStr = strings.TrimSpace(sqlStr)
 		
-		// 处理特殊命令（不需要分号）
+		// 先检查是否是特殊命令（不需要分号）
 		if c.handleSpecialCommand(sqlStr) {
 			if strings.ToLower(sqlStr) == "exit" || strings.ToLower(sqlStr) == "quit" || 
 			   sqlStr == "\\q" || sqlStr == "\\quit" {
@@ -271,6 +272,24 @@ func (c *CLI) readMultiLine() string {
 		lines = append(lines, line)
 		lineNum++
 		
+		// 第一行就检查是否是特殊命令（以反斜杠开头或常见命令），如果是则立即返回
+		if lineNum == 1 {
+			cmdLower := strings.ToLower(trimmed)
+			// 反斜杠命令直接返回
+			if strings.HasPrefix(trimmed, "\\") {
+				break
+			}
+			// exit, quit, help 命令直接返回
+			if cmdLower == "exit" || cmdLower == "quit" || cmdLower == "help" ||
+			   cmdLower == "status" || cmdLower == "tables" || cmdLower == "databases" {
+				break
+			}
+			// delimiter 命令直接返回
+			if strings.HasPrefix(cmdLower, "delimiter ") {
+				break
+			}
+		}
+		
 		// 检查是否以分隔符结束
 		if strings.HasSuffix(trimmed, c.delimiter) {
 			break
@@ -281,8 +300,8 @@ func (c *CLI) readMultiLine() string {
 			break
 		}
 		
-		// 多行提示符
-		fmt.Fprintf(c.term, "    -> ")
+		// 设置多行提示符
+		c.reader.SetPrompt("    -> ")
 	}
 	
 	result := strings.Join(lines, "\n")
@@ -540,11 +559,11 @@ func (c *CLI) showStatus() {
 	} else {
 		fmt.Fprintf(c.term, "Current database:       %s\n", c.database)
 	}
-	fmt.Fprintf(c.term, "Current user:           %s@%s\n", c.username, c.host)
-	fmt.Fprintf(c.term, "Connection:             %s via TCP/IP\n", c.host)
+	fmt.Fprintf(c.term, "Current user:           %s@%s\n", c.config.Username, c.config.Host)
+	fmt.Fprintf(c.term, "Connection:             %s via TCP/IP\n", c.config.Host)
 	fmt.Fprintf(c.term, "Server characterset:    %s\n", c.serverInfo.Charset)
 	fmt.Fprintf(c.term, "Db characterset:        %s\n", c.serverInfo.Charset)
-	fmt.Fprintf(c.term, "TCP port:               %d\n", c.port)
+	fmt.Fprintf(c.term, "TCP port:               %d\n", c.config.Port)
 	
 	// 获取 uptime
 	var uptime int64

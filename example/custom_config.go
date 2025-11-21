@@ -14,11 +14,11 @@ type Terminal struct {
 	*os.File
 }
 
-func (t *Terminal) Read(p []byte) (n int, error) {
+func (t *Terminal) Read(p []byte) (int, error) {
 	return os.Stdin.Read(p)
 }
 
-func (t *Terminal) Write(p []byte) (n int, error) {
+func (t *Terminal) Write(p []byte) (int, error) {
 	return os.Stdout.Write(p)
 }
 
